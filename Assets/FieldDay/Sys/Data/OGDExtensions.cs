@@ -15,6 +15,7 @@ namespace FieldDay.Data {
         internal enum JsonScopeType {
             None,
             Event,
+            EventWithId,
             GameState,
             UserData
         }
@@ -23,12 +24,24 @@ namespace FieldDay.Data {
             private OGDLog m_Logger;
             private JsonBuilder m_Json;
             private string m_EventName;
+            private int m_EventId;
             private JsonScopeType m_Type;
 
             internal JsonScope(OGDLog logger, JsonScopeType scopeType, string eventName, JsonBuilder json) {
                 m_Logger = logger;
                 m_Type = scopeType;
                 m_EventName = eventName;
+                m_EventId = 0;
+                m_Json = json;
+
+                json.Begin();
+            }
+
+            internal JsonScope(OGDLog logger, int eventId, string eventName, JsonBuilder json) {
+                m_Logger = logger;
+                m_Type = JsonScopeType.EventWithId;
+                m_EventName = eventName;
+                m_EventId = eventId;
                 m_Json = json;
 
                 json.Begin();
@@ -38,6 +51,10 @@ namespace FieldDay.Data {
                 switch (m_Type) {
                     case JsonScopeType.Event: {
                         m_Logger.Log(m_EventName, m_Json.End());
+                        break;
+                    }
+                    case JsonScopeType.EventWithId: {
+                        m_Logger.Log(m_EventId, m_EventName, m_Json.End());
                         break;
                     }
                     case JsonScopeType.UserData: {
@@ -195,6 +212,14 @@ namespace FieldDay.Data {
     
         static public JsonScope NewEvent(this OGDLog logger, string eventName, JsonBuilder jsonBuilder) {
             return new JsonScope(logger, JsonScopeType.Event, eventName, jsonBuilder);
+        }
+
+        /// <summary>
+        /// Opens an event scope carrying an OpenGameData event standard code (see OGD.OGDEvents)
+        /// alongside the game's own event name. Submits on dispose, as with the name-only overload.
+        /// </summary>
+        static public JsonScope NewEvent(this OGDLog logger, int eventId, string eventName, JsonBuilder jsonBuilder) {
+            return new JsonScope(logger, eventId, eventName, jsonBuilder);
         }
 
         static public JsonScope OpenGameState(this OGDLog logger, JsonBuilder jsonBuilder) {
